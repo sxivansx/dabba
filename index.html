@@ -5,27 +5,92 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>What would you choose?</title>
   <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
     * {
       margin: 0;
       padding: 0;
       box-sizing: border-box;
     }
 
+    :root {
+      --bg: #f7f7f8;
+      --surface: #ffffff;
+      --surface2: #f0f0f2;
+      --border: rgba(0,0,0,0.08);
+      --border-hover: rgba(0,0,0,0.18);
+      --text: #111111;
+      --text-muted: #888;
+      --accent: #6366f1;
+      --accent-glow: rgba(99,102,241,0.12);
+    }
+
     body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-      background: #f5f5f5;
+      font-family: 'Inter', -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
       min-height: 100vh;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 24px;
+      padding: 32px 20px;
+      overflow-x: hidden;
+    }
+
+    /* Ambient glow */
+    body::before {
+      content: '';
+      position: fixed;
+      top: -20%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 600px;
+      height: 400px;
+      background: radial-gradient(ellipse, rgba(99,102,241,0.07) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .page {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 500px;
+    }
+
+    /* ── Vote Page ── */
+    #votePage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    #votePage.hidden { display: none; }
+
+    .eyebrow {
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 12px;
+      opacity: 0.9;
     }
 
     h1 {
-      font-size: 2rem;
-      font-weight: 700;
-      color: #1a1a1a;
+      font-size: 2.1rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: var(--text);
+      text-align: center;
+      line-height: 1.15;
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      font-size: 0.9rem;
+      color: var(--text-muted);
       margin-bottom: 40px;
       text-align: center;
     }
@@ -33,104 +98,328 @@
     .options {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 16px;
+      gap: 12px;
       width: 100%;
-      max-width: 480px;
     }
 
     .option {
-      background: white;
-      border: 2px solid #e0e0e0;
-      border-radius: 16px;
-      padding: 28px 20px;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 20px;
+      padding: 28px 16px 24px;
       text-align: center;
       cursor: pointer;
-      transition: all 0.15s ease;
-      user-select: none;
+      transition: border-color 0.2s, background 0.2s, transform 0.15s, box-shadow 0.2s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .option::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 0%, var(--accent-glow), transparent 70%);
+      opacity: 0;
+      transition: opacity 0.3s;
     }
 
     .option:hover {
-      border-color: #888;
-      transform: translateY(-2px);
-      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+      border-color: var(--border-hover);
+      transform: translateY(-3px);
+      box-shadow: 0 8px 32px rgba(0,0,0,0.08);
+    }
+
+    .option:hover::before {
+      opacity: 0.5;
+    }
+
+    .option:active {
+      transform: translateY(-1px);
     }
 
     .option.selected {
-      border-color: #3b82f6;
-      background: #eff6ff;
+      border-color: var(--accent);
+      background: rgba(99,102,241,0.05);
+      box-shadow: 0 0 0 1px var(--accent), 0 8px 32px rgba(99,102,241,0.1);
+    }
+
+    .option.selected::before {
+      opacity: 1;
+    }
+
+    .checkmark {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transform: scale(0.4);
+      transition: opacity 0.2s, transform 0.2s;
+    }
+
+    .checkmark svg {
+      width: 12px;
+      height: 12px;
+      stroke: white;
+      stroke-width: 2.5;
+      fill: none;
+    }
+
+    .option.selected .checkmark {
+      opacity: 1;
+      transform: scale(1);
     }
 
     .option .emoji {
-      font-size: 2.4rem;
+      font-size: 2.6rem;
       display: block;
-      margin-bottom: 10px;
+      margin-bottom: 12px;
+      line-height: 1;
     }
 
     .option .label {
-      font-size: 1rem;
+      font-size: 0.95rem;
       font-weight: 600;
-      color: #1a1a1a;
+      color: #555;
       text-transform: capitalize;
+      transition: color 0.2s;
     }
 
     .option.selected .label {
-      color: #2563eb;
+      color: var(--accent);
     }
 
     .actions {
-      margin-top: 32px;
+      margin-top: 28px;
       display: flex;
-      gap: 12px;
-    }
-
-    button {
-      padding: 12px 28px;
-      border-radius: 10px;
-      border: none;
-      font-size: 0.95rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.15s ease;
+      gap: 10px;
+      width: 100%;
     }
 
     #submitBtn {
-      background: #3b82f6;
+      flex: 1;
+      padding: 14px;
+      border-radius: 14px;
+      border: none;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      background: var(--accent);
       color: white;
+      letter-spacing: 0.01em;
+      transition: background 0.2s, opacity 0.2s, transform 0.15s, box-shadow 0.2s;
+      box-shadow: 0 4px 24px rgba(99,102,241,0.3);
     }
 
-    #submitBtn:hover {
-      background: #2563eb;
+    #submitBtn:hover:not(:disabled) {
+      background: #818cf8;
+      transform: translateY(-1px);
+      box-shadow: 0 6px 28px rgba(99,102,241,0.45);
+    }
+
+    #submitBtn:active:not(:disabled) {
+      transform: translateY(0);
     }
 
     #submitBtn:disabled {
-      background: #c0d4f5;
+      opacity: 0.3;
       cursor: not-allowed;
+      box-shadow: none;
     }
 
     #statsBtn {
-      background: white;
-      color: #1a1a1a;
-      border: 2px solid #e0e0e0;
+      padding: 14px 22px;
+      border-radius: 14px;
+      border: 1.5px solid var(--border);
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      background: transparent;
+      color: var(--text-muted);
+      transition: border-color 0.2s, color 0.2s, transform 0.15s;
+      white-space: nowrap;
     }
 
     #statsBtn:hover {
-      border-color: #888;
+      border-color: var(--border-hover);
+      color: var(--text);
+      transform: translateY(-1px);
     }
 
+    /* ── Stats Page ── */
+    #statsPage {
+      display: none;
+    }
+
+    #statsPage.active {
+      display: block;
+    }
+
+    .stats-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 32px;
+    }
+
+    .back-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color 0.2s, color 0.2s;
+      flex-shrink: 0;
+    }
+
+    .back-btn:hover {
+      border-color: var(--border-hover);
+      color: var(--text);
+    }
+
+    .back-btn svg {
+      width: 16px;
+      height: 16px;
+      stroke: currentColor;
+      stroke-width: 2.2;
+      fill: none;
+    }
+
+    .stats-header h1 {
+      font-size: 1.6rem;
+      text-align: left;
+      margin: 0;
+    }
+
+    .stat-item {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 18px;
+      padding: 18px 20px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      transition: border-color 0.2s;
+    }
+
+    .stat-item:hover {
+      border-color: var(--border-hover);
+    }
+
+    .stat-emoji {
+      font-size: 1.7rem;
+      width: 36px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .stat-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .stat-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 8px;
+    }
+
+    .stat-label {
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: #333;
+      text-transform: capitalize;
+    }
+
+    .stat-pct {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .stat-bar-wrap {
+      background: var(--surface2);
+      border-radius: 100px;
+      height: 6px;
+      overflow: hidden;
+    }
+
+    .stat-bar {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), #818cf8);
+      border-radius: 100px;
+      width: 0%;
+      transition: width 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .stat-count {
+      font-size: 1.3rem;
+      font-weight: 800;
+      color: var(--text);
+      min-width: 36px;
+      text-align: right;
+      letter-spacing: -0.02em;
+    }
+
+    .total-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 100px;
+      padding: 8px 16px;
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-top: 20px;
+      margin-left: 50%;
+      transform: translateX(-50%);
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex-shrink: 0;
+    }
+
+    /* ── Toast ── */
     .toast {
       position: fixed;
       bottom: 32px;
       left: 50%;
-      transform: translateX(-50%) translateY(80px);
-      background: #1a1a1a;
-      color: white;
-      padding: 12px 24px;
-      border-radius: 10px;
-      font-size: 0.9rem;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--surface2);
+      border: 1.5px solid var(--border-hover);
+      color: var(--text);
+      padding: 11px 20px;
+      border-radius: 12px;
+      font-size: 0.875rem;
       font-weight: 500;
       opacity: 0;
-      transition: all 0.3s ease;
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
       pointer-events: none;
+      white-space: nowrap;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.1);
     }
 
     .toast.show {
@@ -138,149 +427,77 @@
       transform: translateX(-50%) translateY(0);
     }
 
-    /* Stats page */
-    .stats-page {
-      display: none;
-      width: 100%;
-      max-width: 480px;
-    }
-
-    .stats-page.active {
-      display: block;
-    }
-
-    .vote-page {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-    }
-
-    .vote-page.hidden {
-      display: none;
-    }
-
-    .stats-header {
-      display: flex;
-      align-items: center;
-      gap: 16px;
-      margin-bottom: 32px;
-    }
-
-    .stats-header h1 {
-      margin-bottom: 0;
-    }
-
-    .back-btn {
-      background: white;
-      color: #1a1a1a;
-      border: 2px solid #e0e0e0;
-      padding: 8px 16px;
-      border-radius: 8px;
-      font-size: 0.85rem;
-    }
-
-    .back-btn:hover {
-      border-color: #888;
-    }
-
-    .stat-item {
-      background: white;
-      border-radius: 14px;
-      padding: 20px 24px;
-      margin-bottom: 12px;
-      display: flex;
-      align-items: center;
-      gap: 16px;
-    }
-
-    .stat-emoji {
-      font-size: 1.8rem;
-      width: 40px;
-      text-align: center;
-    }
-
-    .stat-info {
-      flex: 1;
-    }
-
-    .stat-label {
-      font-weight: 600;
+    .toast-icon {
       font-size: 1rem;
-      color: #1a1a1a;
-      text-transform: capitalize;
-      margin-bottom: 6px;
-    }
-
-    .stat-bar-wrap {
-      background: #f0f0f0;
-      border-radius: 100px;
-      height: 8px;
-      overflow: hidden;
-    }
-
-    .stat-bar {
-      height: 100%;
-      background: #3b82f6;
-      border-radius: 100px;
-      transition: width 0.6s ease;
-    }
-
-    .stat-count {
-      font-size: 1.1rem;
-      font-weight: 700;
-      color: #3b82f6;
-      min-width: 32px;
-      text-align: right;
-    }
-
-    .total-votes {
-      text-align: center;
-      color: #888;
-      font-size: 0.9rem;
-      margin-top: 16px;
     }
   </style>
 </head>
 <body>
 
   <!-- Vote Page -->
-  <div class="vote-page" id="votePage">
-    <h1>What would you choose?</h1>
+  <div class="page" id="votePage">
+    <div style="text-align:center">
+      <p class="eyebrow">Daily Poll</p>
+      <h1>What would you choose?</h1>
+      <p class="subtitle">Pick one or more — no judgment here.</p>
+    </div>
+
     <div class="options">
       <div class="option" data-value="breakfast" onclick="toggle(this)">
+        <div class="checkmark">
+          <svg viewBox="0 0 12 10"><polyline points="1,5 4,8 11,1"/></svg>
+        </div>
         <span class="emoji">🍳</span>
         <span class="label">Breakfast</span>
       </div>
       <div class="option" data-value="lunch" onclick="toggle(this)">
+        <div class="checkmark">
+          <svg viewBox="0 0 12 10"><polyline points="1,5 4,8 11,1"/></svg>
+        </div>
         <span class="emoji">🥗</span>
         <span class="label">Lunch</span>
       </div>
       <div class="option" data-value="dinner" onclick="toggle(this)">
+        <div class="checkmark">
+          <svg viewBox="0 0 12 10"><polyline points="1,5 4,8 11,1"/></svg>
+        </div>
         <span class="emoji">🍽️</span>
         <span class="label">Dinner</span>
       </div>
       <div class="option" data-value="combo" onclick="toggle(this)">
+        <div class="checkmark">
+          <svg viewBox="0 0 12 10"><polyline points="1,5 4,8 11,1"/></svg>
+        </div>
         <span class="emoji">🍱</span>
         <span class="label">Combo</span>
       </div>
     </div>
+
     <div class="actions">
-      <button id="submitBtn" disabled onclick="submitVote()">Submit</button>
-      <button id="statsBtn" onclick="showStats()">View Stats</button>
+      <button id="submitBtn" disabled onclick="submitVote()">Submit vote</button>
+      <button id="statsBtn" onclick="showStats()">View stats</button>
     </div>
   </div>
 
   <!-- Stats Page -->
-  <div class="stats-page" id="statsPage">
+  <div class="page" id="statsPage">
     <div class="stats-header">
-      <button class="back-btn" onclick="showVote()">← Back</button>
-      <h1>Stats</h1>
+      <button class="back-btn" onclick="showVote()">
+        <svg viewBox="0 0 16 16"><polyline points="10,2 4,8 10,14"/></svg>
+      </button>
+      <h1>Results</h1>
     </div>
     <div id="statsList"></div>
-    <p class="total-votes" id="totalVotes"></p>
+    <p class="total-pill" id="totalVotes">
+      <span class="dot"></span>
+      <span id="totalText">0 votes</span>
+    </p>
   </div>
 
-  <div class="toast" id="toast"></div>
+  <div class="toast" id="toast">
+    <span class="toast-icon">✓</span>
+    <span id="toastMsg">Vote recorded!</span>
+  </div>
 
   <script>
     const items = [
@@ -319,10 +536,10 @@
     }
 
     function showToast(msg) {
+      document.getElementById('toastMsg').textContent = msg;
       const t = document.getElementById('toast');
-      t.textContent = msg;
       t.classList.add('show');
-      setTimeout(() => t.classList.remove('show'), 2200);
+      setTimeout(() => t.classList.remove('show'), 2400);
     }
 
     function showStats() {
@@ -330,24 +547,35 @@
       const total = Object.values(stats).reduce((a, b) => a + b, 0);
       const max = Math.max(...Object.values(stats), 1);
 
-      const list = document.getElementById('statsList');
-      list.innerHTML = items.map(item => `
+      document.getElementById('statsList').innerHTML = items.map(item => `
         <div class="stat-item">
           <span class="stat-emoji">${item.emoji}</span>
           <div class="stat-info">
-            <div class="stat-label">${item.value}</div>
+            <div class="stat-label-row">
+              <span class="stat-label">${item.value}</span>
+              <span class="stat-pct">${total ? Math.round((stats[item.value] / total) * 100) : 0}%</span>
+            </div>
             <div class="stat-bar-wrap">
-              <div class="stat-bar" style="width: ${(stats[item.value] / max) * 100}%"></div>
+              <div class="stat-bar" data-width="${(stats[item.value] / max) * 100}"></div>
             </div>
           </div>
           <span class="stat-count">${stats[item.value]}</span>
         </div>
       `).join('');
 
-      document.getElementById('totalVotes').textContent = `${total} total vote${total !== 1 ? 's' : ''}`;
+      document.getElementById('totalText').textContent = `${total} total vote${total !== 1 ? 's' : ''}`;
 
       document.getElementById('votePage').classList.add('hidden');
       document.getElementById('statsPage').classList.add('active');
+
+      // Animate bars after paint
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          document.querySelectorAll('.stat-bar').forEach(bar => {
+            bar.style.width = bar.dataset.width + '%';
+          });
+        });
+      });
     }
 
     function showVote() {
